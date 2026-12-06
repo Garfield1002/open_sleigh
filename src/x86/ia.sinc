@@ -2161,101 +2161,101 @@ macro ptr8(r,x) {
 
 macro push22(x) {
   mysave:2 = x;
-  SP = SP -2;
-  tmp:$(SIZE) = segment(SS,SP);
+  tmp:$(SIZE) = segment(SS,SP-2);
   *:2 tmp = mysave;
+  SP = SP-2;
 }
 
 macro push24(x) {
   mysave:4 = x;
-  SP = SP-4;
-  tmp:$(SIZE) = segment(SS,SP);
+  tmp:$(SIZE) = segment(SS,SP-4);
   *:4 tmp = mysave;
+  SP = SP-4;
 }
 
 macro push28(x) {
   mysave:8 = x;
-  SP = SP-8;
-  tmp:$(SIZE) = segment(SS,SP);
+  tmp:$(SIZE) = segment(SS,SP-8);
   *:8 tmp = mysave;
+  SP = SP-8;
 }
 
 macro push42(x) {
   mysave:2 = x;
+  *:2 ($(STACKPTR) - 2) = mysave;
   $(STACKPTR) = $(STACKPTR) - 2;
-  *:2 $(STACKPTR) = mysave;
 }
 
 macro push44(x) {
   mysave:4 = x;
+  *:4 ($(STACKPTR) - 4) = mysave;
   $(STACKPTR) = $(STACKPTR) - 4;
-  *:4 $(STACKPTR) = mysave;
 }
 
 macro pushseg44(x) {
   mysave:2 = x;
+  *:2 ($(STACKPTR) - 4) = mysave;
   $(STACKPTR) = $(STACKPTR) - 4;
-  *:2 $(STACKPTR) = mysave;
 }
 
 macro push48(x) {
   mysave:8 = x;
+  *:8 ($(STACKPTR) - 8) = mysave;
   $(STACKPTR) = $(STACKPTR) - 8;
-  *:8 $(STACKPTR) = mysave;
 }
 
 @ifdef IA64
 macro push82(x) {
   mysave:2 = x;
+  *:2 ($(STACKPTR) - 2) = mysave;
   $(STACKPTR) = $(STACKPTR) - 2;
-  *:2 $(STACKPTR) = mysave;
 }
 
 macro push84(x) {
   mysave:4 = x;
+  *:4 ($(STACKPTR) - 4) = mysave;
   $(STACKPTR) = $(STACKPTR) - 4;
-  *:4 $(STACKPTR) = mysave;
 }
 
 macro push88(x) {
   mysave:8 = x;
+  *:8 ($(STACKPTR) - 8) = mysave;
   $(STACKPTR) = $(STACKPTR) - 8;
-  *:8 $(STACKPTR) = mysave;
 }
 
 macro pushseg82(x) {
   mysave:2 = x;
+  *:2 ($(STACKPTR) - 2) = mysave;
   $(STACKPTR) = $(STACKPTR) - 2;
-  *:2 $(STACKPTR) = mysave;
 }
 
 macro pushseg88(x) {
   mysave:8 = zext(x);
+  *:8 ($(STACKPTR) - 8) = mysave;
   $(STACKPTR) = $(STACKPTR) - 8;
-  *:8 $(STACKPTR) = mysave;
 }
 @endif
 
 # Stack operations when `segmented=1`: the stack is SS:ESP.
 macro spush42(x) {
   mysave:2 = x;
-  ESP = ESP - 2;
-  tmp:$(SIZE) = segment(SS,ESP);
+  tmp:$(SIZE) = segment(SS,ESP-2);
   *:2 tmp = mysave;
+  ESP = ESP - 2;
 }
 
 macro spush44(x) {
   mysave:4 = x;
-  ESP = ESP - 4;
-  tmp:$(SIZE) = segment(SS,ESP);
+  tmp:$(SIZE) = segment(SS,ESP-4);
   *:4 tmp = mysave;
+  ESP = ESP - 4;
 }
 
 macro spushseg44(x) {
   mysave:2 = x;
-  ESP = ESP - 4;
-  tmp:$(SIZE) = segment(SS,ESP);
+  tmp:$(SIZE) = segment(SS,ESP-4);
   *:2 tmp = mysave;
+  ESP = ESP - 4;
 }
 
 macro spop42(x) {
