@@ -2161,101 +2161,208 @@ macro ptr8(r,x) {
 
 macro push22(x) {
   mysave:2 = x;
-  SP = SP -2;
-  tmp:$(SIZE) = segment(SS,SP);
+  tmp:$(SIZE) = segment(SS,SP-2);
   *:2 tmp = mysave;
+  SP = SP-2;
 }
 
 macro push24(x) {
   mysave:4 = x;
-  SP = SP-4;
-  tmp:$(SIZE) = segment(SS,SP);
+  tmp:$(SIZE) = segment(SS,SP-4);
   *:4 tmp = mysave;
+  SP = SP-4;
 }
 
 macro push28(x) {
   mysave:8 = x;
-  SP = SP-8;
-  tmp:$(SIZE) = segment(SS,SP);
+  tmp:$(SIZE) = segment(SS,SP-8);
   *:8 tmp = mysave;
+  SP = SP-8;
 }
 
 macro push42(x) {
   mysave:2 = x;
+  *:2 ($(STACKPTR) - 2) = mysave;
   $(STACKPTR) = $(STACKPTR) - 2;
-  *:2 $(STACKPTR) = mysave;
 }
 
 macro push44(x) {
   mysave:4 = x;
+  *:4 ($(STACKPTR) - 4) = mysave;
   $(STACKPTR) = $(STACKPTR) - 4;
-  *:4 $(STACKPTR) = mysave;
 }
 
 macro pushseg44(x) {
   mysave:2 = x;
+  *:2 ($(STACKPTR) - 4) = mysave;
   $(STACKPTR) = $(STACKPTR) - 4;
-  *:2 $(STACKPTR) = mysave;
 }
 
 macro push48(x) {
   mysave:8 = x;
+  *:8 ($(STACKPTR) - 8) = mysave;
   $(STACKPTR) = $(STACKPTR) - 8;
-  *:8 $(STACKPTR) = mysave;
 }
 
 @ifdef IA64
 macro push82(x) {
   mysave:2 = x;
+  *:2 ($(STACKPTR) - 2) = mysave;
   $(STACKPTR) = $(STACKPTR) - 2;
-  *:2 $(STACKPTR) = mysave;
 }
 
 macro push84(x) {
   mysave:4 = x;
+  *:4 ($(STACKPTR) - 4) = mysave;
   $(STACKPTR) = $(STACKPTR) - 4;
-  *:4 $(STACKPTR) = mysave;
 }
 
 macro push88(x) {
   mysave:8 = x;
+  *:8 ($(STACKPTR) - 8) = mysave;
   $(STACKPTR) = $(STACKPTR) - 8;
-  *:8 $(STACKPTR) = mysave;
 }
 
 macro pushseg82(x) {
   mysave:2 = x;
+  *:2 ($(STACKPTR) - 2) = mysave;
   $(STACKPTR) = $(STACKPTR) - 2;
-  *:2 $(STACKPTR) = mysave;
 }
 
 macro pushseg88(x) {
   mysave:8 = zext(x);
+  *:8 ($(STACKPTR) - 8) = mysave;
   $(STACKPTR) = $(STACKPTR) - 8;
-  *:8 $(STACKPTR) = mysave;
 }
 @endif
+
+# Atomic two-element push helpers (for CALLF): both stores execute before SP/ESP/RSP changes.
+macro push22_2(hi, lo) {
+  local s1:2 = hi;
+  local s2:2 = lo;
+  local a2:$(SIZE) = segment(SS, SP - 4);
+  local a1:$(SIZE) = segment(SS, SP - 2);
+  *:2 a2 = s2;
+  *:2 a1 = s1;
+  SP = SP - 4;
+}
+
+macro push22_24(hi, lo) {
+  local s1:2 = hi;
+  local s2:4 = lo;
+  local a2:$(SIZE) = segment(SS, SP - 6);
+  local a1:$(SIZE) = segment(SS, SP - 2);
+  *:4 a2 = s2;
+  *:2 a1 = s1;
+  SP = SP - 6;
+}
+
+macro push42_2(hi, lo) {
+  local s1:2 = hi;
+  local s2:2 = lo;
+  *:2 ($(STACKPTR) - 4) = s2;
+  *:2 ($(STACKPTR) - 2) = s1;
+  $(STACKPTR) = $(STACKPTR) - 4;
+}
+
+macro pushseg44_44(hi, lo) {
+  local s1:2 = hi;
+  local s2:4 = lo;
+  *:4 ($(STACKPTR) - 8) = s2;
+  *:2 ($(STACKPTR) - 4) = s1;
+  $(STACKPTR) = $(STACKPTR) - 8;
+}
+
+@ifdef IA64
+macro push82_2(hi, lo) {
+  local s1:2 = hi;
+  local s2:2 = lo;
+  *:2 ($(STACKPTR) - 4) = s2;
+  *:2 ($(STACKPTR) - 2) = s1;
+  $(STACKPTR) = $(STACKPTR) - 4;
+}
+
+macro pushseg44_84(hi, lo) {
+  local s1:2 = hi;
+  local s2:4 = lo;
+  *:4 ($(STACKPTR) - 8) = s2;
+  *:2 ($(STACKPTR) - 4) = s1;
+  $(STACKPTR) = $(STACKPTR) - 8;
+}
+
+macro pushseg88_88(hi, lo) {
+  local s1:8 = zext(hi);
+  local s2:8 = lo;
+  *:8 ($(STACKPTR) - 16) = s2;
+  *:8 ($(STACKPTR) - 8) = s1;
+  $(STACKPTR) = $(STACKPTR) - 16;
+}
+@endif
+
+# Atomic segmented two-element push helpers (for segmented CALLF).
+macro spush42_2(hi, lo) {
+  local s1:2 = hi;
+  local s2:2 = lo;
+  local a2:$(SIZE) = segment(SS, ESP - 4);
+  local a1:$(SIZE) = segment(SS, ESP - 2);
+  *:2 a2 = s2;
+  *:2 a1 = s1;
+  ESP = ESP - 4;
+}
+
+macro spushseg44_44(hi, lo) {
+  local s1:2 = hi;
+  local s2:4 = lo;
+  local a2:$(SIZE) = segment(SS, ESP - 8);
+  local a1:$(SIZE) = segment(SS, ESP - 4);
+  *:4 a2 = s2;
+  *:2 a1 = s1;
+  ESP = ESP - 8;
+}
+
+# Atomic LEAVE helpers: read saved frame pointer before mutating SP/ESP/RSP.
+macro leave42() {
+@ifdef IA64
+  local bp:$(SIZE) = zext(EBP);
+@else
+  local bp:$(SIZE) = EBP;
+@endif
+  local val:2 = *:2 bp;
+  ESP = EBP + 2;
+  BP = val;
+}
+
+macro leave44() {
+@ifdef IA64
+  local bp:$(SIZE) = zext(EBP);
+@else
+  local bp:$(SIZE) = EBP;
+@endif
+  local val:4 = *:4 bp;
+  ESP = EBP + 4;
+  EBP = val;
+}
 
 # Stack operations when `segmented=1`: the stack is SS:ESP.
 macro spush42(x) {
   mysave:2 = x;
-  ESP = ESP - 2;
-  tmp:$(SIZE) = segment(SS,ESP);
+  tmp:$(SIZE) = segment(SS,ESP-2);
   *:2 tmp = mysave;
+  ESP = ESP - 2;
 }
 
 macro spush44(x) {
   mysave:4 = x;
-  ESP = ESP - 4;
-  tmp:$(SIZE) = segment(SS,ESP);
+  tmp:$(SIZE) = segment(SS,ESP-4);
   *:4 tmp = mysave;
+  ESP = ESP - 4;
 }
 
 macro spushseg44(x) {
   mysave:2 = x;
-  ESP = ESP - 4;
-  tmp:$(SIZE) = segment(SS,ESP);
+  tmp:$(SIZE) = segment(SS,ESP-4);
   *:2 tmp = mysave;
+  ESP = ESP - 4;
 }
 
 macro spop42(x) {
@@ -3297,29 +3404,29 @@ with : lockprefx=0 {
 :CALL rm64      is $(LONGMODE_ON) & vexMode=0 & (opsize=1 | opsize=2) & byte=0xff; rm64 & reg_opcode=2 ...   { local dest:8 = rm64; push88(&:8 inst_next); call [dest]; }
 @endif
 
-:CALLF ptr1616      is $(LONGMODE_OFF) & vexMode=0 & addrsize=0 & opsize=0 & byte=0x9a; ptr1616           { push22(CS); build ptr1616; push22(&:2 inst_next); call ptr1616; }
-:CALLF ptr1616      is $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0x9a; ptr1616           { push42(CS); build ptr1616; push42(&:2 inst_next); call ptr1616; }
-:CALLF ptr1632      is $(LONGMODE_OFF) & vexMode=0 & addrsize=0 & opsize=1 & byte=0x9a; ptr1632           { push22(CS); build ptr1632; push24(&:4 inst_next); call ptr1632; }
-:CALLF ptr1632      is $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0x9a; ptr1632           { pushseg44(CS); build ptr1632; push44(&:4 inst_next); call ptr1632; }
+:CALLF ptr1616      is $(LONGMODE_OFF) & vexMode=0 & addrsize=0 & opsize=0 & byte=0x9a; ptr1616           { build ptr1616; push22_2(CS, &:2 inst_next); call ptr1616; }
+:CALLF ptr1616      is $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0x9a; ptr1616           { build ptr1616; push42_2(CS, &:2 inst_next); call ptr1616; }
+:CALLF ptr1632      is $(LONGMODE_OFF) & vexMode=0 & addrsize=0 & opsize=1 & byte=0x9a; ptr1632           { build ptr1632; push22_24(CS, &:4 inst_next); call ptr1632; }
+:CALLF ptr1632      is $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0x9a; ptr1632           { build ptr1632; pushseg44_44(CS, &:4 inst_next); call ptr1632; }
 :CALLF addr16       is vexMode=0 & addrsize=0 & opsize=0 & byte=0xff; addr16 & reg_opcode=3 ... { local ptr:$(SIZE) = segment(DS,addr16); local addrptr:$(SIZE) = segment(*:2 (ptr+2),*:2 ptr);
-                                                                                                  push22(CS); push22(&:2 inst_next); call [addrptr]; }
-:CALLF addr32       is vexMode=0 & addrsize=1 & opsize=0 & byte=0xff; addr32 & reg_opcode=3 ... { local dest:4 = addr32; push42(CS); push42(&:2 inst_next); call [dest]; }
+                                                                                                  push22_2(CS, &:2 inst_next); call [addrptr]; }
+:CALLF addr32       is vexMode=0 & addrsize=1 & opsize=0 & byte=0xff; addr32 & reg_opcode=3 ... { local dest:4 = addr32; push42_2(CS, &:2 inst_next); call [dest]; }
 @ifdef IA64
-:CALLF addr64       is $(LONGMODE_ON) & vexMode=0 & addrsize=2 & opsize=0 & byte=0xff; addr64 & reg_opcode=3 ... { local dest:8 = addr64; push82(CS); push82(&:2 inst_next); call [dest]; }
+:CALLF addr64       is $(LONGMODE_ON) & vexMode=0 & addrsize=2 & opsize=0 & byte=0xff; addr64 & reg_opcode=3 ... { local dest:8 = addr64; push82_2(CS, &:2 inst_next); call [dest]; }
 @endif
 
 
-:CALLF addr16       is vexMode=0 & addrsize=0 & opsize=1 & byte=0xff; addr16 & reg_opcode=3 ... { local dest:2 = addr16; push22(CS); push24(&:4 inst_next); call [dest]; }
-:CALLF addr32       is segmented=0 & vexMode=0 & addrsize=1 & opsize=1 & byte=0xff; addr32 & reg_opcode=3 ... { local dest:4 = addr32; pushseg44(CS); push44(&:4 inst_next); call [dest]; }
+:CALLF addr16       is vexMode=0 & addrsize=0 & opsize=1 & byte=0xff; addr16 & reg_opcode=3 ... { local dest:2 = addr16; push22_24(CS, &:4 inst_next); call [dest]; }
+:CALLF addr32       is segmented=0 & vexMode=0 & addrsize=1 & opsize=1 & byte=0xff; addr32 & reg_opcode=3 ... { local dest:4 = addr32; pushseg44_44(CS, &:4 inst_next); call [dest]; }
 # Segmented protected mode: `call m16:32` loads its target (offset, then selector) from
 # memory; the flat form above calls the operand's address itself.
 :CALLF segAddr32 is $(LONGMODE_OFF) & segmented=1 & vexMode=0 & addrsize=1 & opsize=1 & byte=0xff; (reg_opcode=3 & mod!=3) ... & segAddr32 {
   local lin:4 = segAddr32:4; local dest:4 = *:4 lin; local sel:2 = *:2 (lin + 4);
-  spushseg44(CS); spush44(&:4 inst_next); CS = sel; call [dest]; }
+  spushseg44_44(CS, &:4 inst_next); CS = sel; call [dest]; }
 @ifdef IA64
-:CALLF addr32       is $(LONGMODE_ON) &vexMode=0 & addrsize=1 & opsize=2 & byte=0xff; addr32 & reg_opcode=3 ... { local dest:4 = addr32; pushseg88(CS); push88(&:8 inst_next); call [dest]; }
-:CALLF addr64       is $(LONGMODE_ON) &vexMode=0 & addrsize=2 & opsize=1 & byte=0xff; addr64 & reg_opcode=3 ... { local dest:8 = addr64; pushseg44(CS); push84(&:4 inst_next); call [dest]; }
-:CALLF addr64       is $(LONGMODE_ON) &vexMode=0 & addrsize=2 & opsize=2 & byte=0xff; addr64 & reg_opcode=3 ... { local dest:8 = addr64; pushseg88(CS); push88(&:8 inst_next); call [dest]; }
+:CALLF addr32       is $(LONGMODE_ON) &vexMode=0 & addrsize=1 & opsize=2 & byte=0xff; addr32 & reg_opcode=3 ... { local dest:4 = addr32; pushseg88_88(CS, &:8 inst_next); call [dest]; }
+:CALLF addr64       is $(LONGMODE_ON) &vexMode=0 & addrsize=2 & opsize=1 & byte=0xff; addr64 & reg_opcode=3 ... { local dest:8 = addr64; pushseg44_84(CS, &:4 inst_next); call [dest]; }
+:CALLF addr64       is $(LONGMODE_ON) &vexMode=0 & addrsize=2 & opsize=2 & byte=0xff; addr64 & reg_opcode=3 ... { local dest:8 = addr64; pushseg88_88(CS, &:8 inst_next); call [dest]; }
 @endif
 
 :CBW            is vexMode=0 & opsize=0 & byte=0x98                 { AX = sext(AL); }
@@ -3643,22 +3750,21 @@ enterFrames: low5 is low5 { tmp:1 = low5; export tmp; }
 }
 
 :ENTER imm16,enterFrames is $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0xc8; imm16; enterFrames & low5=0x01 {
-        push44(EBP);
-        frameTemp:4 = ESP;
-
-        push44(frameTemp);
+        frameTemp:4 = ESP - 4;
+        *:4 ($(STACKPTR) - 8) = frameTemp;
+        *:4 ($(STACKPTR) - 4) = EBP;
         EBP = frameTemp;
-        ESP = ESP - imm16;
+        ESP = ESP - 8 - imm16;
 }
 
 :ENTER imm16,enterFrames is $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0xc8; imm16; enterFrames {
-        push44(EBP);
-        frameTemp:4 = ESP;
+        frameTemp:4 = ESP - 4;
+        *:4 ($(STACKPTR) - 4) = EBP;
 @ifdef IA64
-        ESPt:$(SIZE) = zext(ESP);
+        ESPt:$(SIZE) = zext(frameTemp);
         EBPt:$(SIZE) = zext(EBP);
 @else
-        ESPt:$(SIZE) = ESP;
+        ESPt:$(SIZE) = frameTemp;
         EBPt:$(SIZE) = EBP;
 @endif
 
@@ -3670,13 +3776,10 @@ enterFrames: low5 is low5 { tmp:1 = low5; export tmp; }
         ii = ii - 1;
         if (ii s> 0) goto <loop>;
 
+        *:4 (ESPt - 4) = frameTemp;
         tmp_offset:4 = 4 * zext(enterFrames - 1);
-        ESP = ESP - tmp_offset;
-        EBP = EBP - tmp_offset;
-
-        push44(frameTemp);
         EBP = frameTemp;
-        ESP = ESP - imm16;
+        ESP = frameTemp - tmp_offset - 4 - imm16;
 }
 
 :ENTER imm16,enterFrames is $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0xc8; imm16; enterFrames & low5=0x00 {
@@ -3686,22 +3789,22 @@ enterFrames: low5 is low5 { tmp:1 = low5; export tmp; }
 }
 
 :ENTER imm16,enterFrames is $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0xc8; imm16; enterFrames & low5=0x01 {
-        push42(BP);
-        frameTemp:2 = SP;
-
-        push42(frameTemp);
+        frameTemp:2 = SP - 2;
+        *:2 ($(STACKPTR) - 4) = frameTemp;
+        *:2 ($(STACKPTR) - 2) = BP;
         BP = frameTemp;
+        $(STACKPTR) = $(STACKPTR) - 4;
         SP = SP - imm16;
 }
 
 :ENTER imm16,enterFrames is $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0xc8; imm16; enterFrames {
-        push42(BP);
-        frameTemp:2 = SP;
+        frameTemp:2 = SP - 2;
+        *:2 ($(STACKPTR) - 2) = BP;
 @ifdef IA64
-        ESPt:$(SIZE) = zext(ESP);
+        ESPt:$(SIZE) = zext(ESP - 2);
         EBPt:$(SIZE) = zext(EBP);
 @else
-        ESPt:$(SIZE) = ESP;
+        ESPt:$(SIZE) = ESP - 2;
         EBPt:$(SIZE) = EBP;
 @endif
 
@@ -3713,11 +3816,9 @@ enterFrames: low5 is low5 { tmp:1 = low5; export tmp; }
         ii = ii - 1;
         if (ii s> 0) goto <loop>;
 
+        *:2 (ESPt - 2) = frameTemp;
         tmp_offset:4 = 2 * zext(enterFrames - 1);
-        ESP = ESP - tmp_offset;
-        EBP = EBP - tmp_offset;
-
-        push42(frameTemp);
+        ESP = ESP - 4 - tmp_offset;
         BP = frameTemp;
         SP = SP - imm16;
 }
@@ -3729,19 +3830,21 @@ enterFrames: low5 is low5 { tmp:1 = low5; export tmp; }
 }
 
 :ENTER imm16,enterFrames is $(LONGMODE_OFF) & vexMode=0 & addrsize=0 & byte=0xc8; imm16; enterFrames & low5=0x01 {
-        push22(BP);
-        frameTemp:2 = SP;
-
-        push22(frameTemp);
+        frameTemp:2 = SP - 2;
+        local a2:$(SIZE) = segment(SS, SP - 4);
+        local a1:$(SIZE) = segment(SS, SP - 2);
+        *:2 a2 = frameTemp;
+        *:2 a1 = BP;
         BP = frameTemp;
-        SP = SP - imm16;
+        SP = SP - 4 - imm16;
 }
 
 :ENTER imm16,enterFrames is $(LONGMODE_OFF) & vexMode=0 & seg16 & addrsize=0 & opsize=1 & byte=0xc8; imm16; enterFrames {
-        push24(zext(BP));
-        frameTemp:2 = SP;
+        frameTemp:2 = SP - 4;
+        local a0:$(SIZE) = segment(SS, frameTemp);
+        *:4 a0 = zext(BP);
 
-        SPt:2 = SP;
+        SPt:2 = frameTemp;
         BPt:2 = BP;
         ii:1 = enterFrames - 1;
 <loop>
@@ -3754,20 +3857,19 @@ enterFrames: low5 is low5 { tmp:1 = low5; export tmp; }
         ii = ii - 1;
         if (ii s> 0) goto <loop>;
 
+        local alast:$(SIZE) = segment(SS, SPt - 4);
+        *:4 alast = zext(frameTemp);
         tmp_offset:2 = 4 * zext(enterFrames - 1);
-        SP = SP - tmp_offset;
-        BP = BP - tmp_offset;
-
-        push24(zext(frameTemp));
         BP = frameTemp;
-        SP = SP - imm16;
+        SP = frameTemp - tmp_offset - 4 - imm16;
 }
 
 :ENTER imm16,enterFrames is $(LONGMODE_OFF) & vexMode=0 & seg16 & addrsize=0 & opsize=0 & byte=0xc8; imm16; enterFrames {
-        push22(BP);
-        frameTemp:2 = SP;
+        frameTemp:2 = SP - 2;
+        local a0:$(SIZE) = segment(SS, frameTemp);
+        *:2 a0 = BP;
 
-        SPt:2 = SP;
+        SPt:2 = frameTemp;
         BPt:2 = BP;
         ii:1 = enterFrames - 1;
 <loop>
@@ -3779,13 +3881,11 @@ enterFrames: low5 is low5 { tmp:1 = low5; export tmp; }
         ii = ii - 1;
         if (ii s> 0) goto <loop>;
 
+        local alast:$(SIZE) = segment(SS, SPt - 2);
+        *:2 alast = frameTemp;
         tmp_offset:2 = 2 * zext(enterFrames - 1);
-        SP = SP - tmp_offset;
-        BP = BP - tmp_offset;
-
-        push22(frameTemp);
         BP = frameTemp;
-        SP = SP - imm16;
+        SP = frameTemp - tmp_offset - 2 - imm16;
 }
 
 @ifdef IA64
@@ -3796,19 +3896,18 @@ enterFrames: low5 is low5 { tmp:1 = low5; export tmp; }
 }
 
 :ENTER imm16,enterFrames is $(LONGMODE_ON) & vexMode=0 & byte=0xc8; imm16; enterFrames & low5=0x01 {
-        push88(RBP);
-        frameTemp:8 = RSP;
-
-        push88(frameTemp);
+        frameTemp:8 = RSP - 8;
+        *:8 (RSP - 16) = frameTemp;
+        *:8 (RSP - 8) = RBP;
         RBP = frameTemp;
-        RSP = RSP - imm16;
+        RSP = RSP - 16 - imm16;
 }
 
 :ENTER imm16,enterFrames is $(LONGMODE_ON) & vexMode=0 & byte=0xc8; imm16; enterFrames {
-        push88(RBP);
-        frameTemp:8 = RSP;
+        frameTemp:8 = RSP - 8;
+        *:8 frameTemp = RBP;
 
-        RSPt:$(SIZE) = RSP;
+        RSPt:$(SIZE) = frameTemp;
         RBPt:$(SIZE) = RBP;
         ii:1 = enterFrames - 1;
 <loop>
@@ -3818,13 +3917,10 @@ enterFrames: low5 is low5 { tmp:1 = low5; export tmp; }
         ii = ii - 1;
         if (ii s> 0) goto <loop>;
 
+        *:8 (RSPt - 8) = frameTemp;
         tmp_offset:8 = 8 * zext(enterFrames - 1);
-        RSP = RSP - tmp_offset;
-        RBP = RBP - tmp_offset;
-
-        push88(frameTemp);
         RBP = frameTemp;
-        RSP = RSP - imm16;
+        RSP = frameTemp - tmp_offset - 8 - imm16;
 }
 
 :ENTER imm16,enterFrames is $(LONGMODE_ON) & vexMode=0 & opsize=0 & byte=0xc8; imm16; enterFrames & low5=0x00 {
@@ -3834,19 +3930,18 @@ enterFrames: low5 is low5 { tmp:1 = low5; export tmp; }
 }
 
 :ENTER imm16,enterFrames is $(LONGMODE_ON) & vexMode=0 & opsize=0 & byte=0xc8; imm16; enterFrames & low5=0x01 {
-        push82(BP);
-        frameTemp:2 = SP;
-
-        push82(frameTemp);
+        frameTemp:2 = SP - 2;
+        *:2 (RSP - 4) = frameTemp;
+        *:2 (RSP - 2) = BP;
         BP = frameTemp;
-        RSP = RSP - imm16;
+        RSP = RSP - 4 - imm16;
 }
 
 :ENTER imm16,enterFrames is $(LONGMODE_ON) & vexMode=0 & opsize=0 & byte=0xc8; imm16; enterFrames {
-        push82(BP);
-        frameTemp:2 = SP;
+        frameTemp:2 = SP - 2;
+        *:2 (RSP - 2) = BP;
 
-        RSPt:$(SIZE) = RSP;
+        RSPt:$(SIZE) = RSP - 2;
         RBPt:$(SIZE) = RBP;
         ii:1 = enterFrames - 1;
 <loop>
@@ -3856,13 +3951,10 @@ enterFrames: low5 is low5 { tmp:1 = low5; export tmp; }
         ii = ii - 1;
         if (ii s> 0) goto <loop>;
 
+        *:2 (RSPt - 2) = frameTemp;
         tmp_offset:8 = 2 * zext(enterFrames - 1);
-        RSP = RSP - tmp_offset;
-        RBP = RBP - tmp_offset;
-
-        push82(frameTemp);
         BP = frameTemp;
-        RSP = RSP - imm16;
+        RSP = RSP - 4 - tmp_offset - imm16;
 }
 @endif
 
@@ -4014,16 +4106,16 @@ enterFrames: low5 is low5 { tmp:1 = low5; export tmp; }
 :INVPCID r64, m128     is $(LONGMODE_ON) & vexMode=0 & addrsize=2 & $(PRE_66) & byte=0x0F; byte=0x38; byte=0x82; r64 ... & m128    { invpcid(r64, m128); }
 @endif
 
-:IRET           is vexMode=0 & addrsize=0 & opsize=0 & byte=0xcf            { pop22(IP); EIP=zext(IP); pop22(CS); pop22(flags); return [EIP]; }    
-:IRET           is vexMode=0 & addrsize=1 & opsize=0 & byte=0xcf            { pop42(IP); EIP=zext(IP); pop42(CS); pop42(flags); return [EIP]; }    
+:IRET           is vexMode=0 & addrsize=0 & opsize=0 & byte=0xcf            { local a0:$(SIZE) = segment(SS, SP); local a1:$(SIZE) = segment(SS, SP + 2); local a2:$(SIZE) = segment(SS, SP + 4); local new_ip:2 = *:2 a0; local new_cs:2 = *:2 a1; local new_flags:2 = *:2 a2; SP = SP + 6; IP = new_ip; EIP = zext(IP); CS = new_cs; flags = new_flags; return [EIP]; }
+:IRET           is vexMode=0 & addrsize=1 & opsize=0 & byte=0xcf            { local new_ip:2 = *:2 $(STACKPTR); local new_cs:2 = *:2 ($(STACKPTR) + 2); local new_flags:2 = *:2 ($(STACKPTR) + 4); ESP = ESP + 6; IP = new_ip; EIP = zext(IP); CS = new_cs; flags = new_flags; return [EIP]; }
 @ifdef IA64
-:IRET           is $(LONGMODE_ON) & vexMode=0 & addrsize=2 & opsize=0 & byte=0xcf            { pop82(IP); RIP=zext(IP); pop82(CS); pop82(flags); return [RIP]; }    
+:IRET           is $(LONGMODE_ON) & vexMode=0 & addrsize=2 & opsize=0 & byte=0xcf            { local new_ip:2 = *:2 RSP; local new_cs:2 = *:2 (RSP + 2); local new_flags:2 = *:2 (RSP + 4); RSP = RSP + 6; IP = new_ip; RIP = zext(IP); CS = new_cs; flags = new_flags; return [RIP]; }
 @endif
-:IRETD          is vexMode=0 & addrsize=0 & opsize=1 & byte=0xcf            { pop24(EIP); tmp:4=0; pop24(tmp); CS=tmp(0); pop24(tmp); flags=tmp(0); return [EIP]; }
-:IRETD          is vexMode=0 & addrsize=1 & opsize=1 & byte=0xcf            { pop44(EIP); tmp:4=0; pop44(tmp); CS=tmp(0); pop44(eflags); return [EIP]; }
+:IRETD          is vexMode=0 & addrsize=0 & opsize=1 & byte=0xcf            { local a0:$(SIZE) = segment(SS, SP); local a1:$(SIZE) = segment(SS, SP + 4); local a2:$(SIZE) = segment(SS, SP + 8); local new_eip:4 = *:4 a0; local new_cs:4 = *:4 a1; local new_fl:4 = *:4 a2; SP = SP + 12; EIP = new_eip; CS = new_cs(0); flags = new_fl(0); return [EIP]; }
+:IRETD          is vexMode=0 & addrsize=1 & opsize=1 & byte=0xcf            { local new_eip:4 = *:4 $(STACKPTR); local new_cs:4 = *:4 ($(STACKPTR) + 4); local new_fl:4 = *:4 ($(STACKPTR) + 8); ESP = ESP + 12; EIP = new_eip; CS = new_cs(0); eflags = new_fl; return [EIP]; }
 @ifdef IA64
-:IRETD          is $(LONGMODE_ON) & vexMode=0 & addrsize=2 & opsize=1 & byte=0xcf            { pop84(EIP); RIP=zext(EIP); tmp:4=0; pop84(tmp); CS=tmp(0); pop84(eflags); return [RIP]; }
-:IRETQ          is $(LONGMODE_ON) & vexMode=0 & addrsize=2 & opsize=2 & byte=0xcf            { pop88(RIP); tmp:8=0; pop88(tmp); CS=tmp(0); pop88(rflags); return [RIP]; }
+:IRETD          is $(LONGMODE_ON) & vexMode=0 & addrsize=2 & opsize=1 & byte=0xcf            { local new_eip:4 = *:4 RSP; local new_cs:4 = *:4 (RSP + 4); local new_fl:4 = *:4 (RSP + 8); RSP = RSP + 12; EIP = new_eip; RIP = zext(EIP); CS = new_cs(0); eflags = new_fl; return [RIP]; }
+:IRETQ          is $(LONGMODE_ON) & vexMode=0 & addrsize=2 & opsize=2 & byte=0xcf            { local new_rip:8 = *:8 RSP; local new_cs:8 = *:8 (RSP + 8); local new_fl:8 = *:8 (RSP + 16); RSP = RSP + 24; RIP = new_rip; CS = new_cs(0); rflags = new_fl; return [RIP]; }
 @endif
 
 :J^cc rel8      is vexMode=0 & row=7 & cc; rel8                                          { if (cc) goto rel8; }
@@ -4116,13 +4208,13 @@ enterFrames: low5 is low5 { tmp:1 = low5; export tmp; }
 :LEA Reg64,EffectiveAddress is $(LONGMODE_ON) & vexMode=0 & opsize=2 & byte=0x8D; EffectiveAddress & Reg64 ...         { Reg64 = EffectiveAddress; }
 @endif
 
-:LEAVE          is $(LONGMODE_OFF) & vexMode=0 & addrsize=0 & opsize=0 & byte=0xc9         { SP = BP; pop22(BP); }
-:LEAVE          is $(LONGMODE_OFF) & vexMode=0 & addrsize=0 & opsize=1 & byte=0xc9         { ESP = EBP; pop24(EBP); }
-:LEAVE          is $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0xc9         { ESP = EBP; pop44(EBP); }
-:LEAVE          is $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0xc9         { ESP = EBP; pop42(BP); }
+:LEAVE          is $(LONGMODE_OFF) & vexMode=0 & addrsize=0 & opsize=0 & byte=0xc9         { local tmp:$(SIZE) = segment(SS, BP); local val:2 = *:2 tmp; SP = BP + 2; BP = val; }
+:LEAVE          is $(LONGMODE_OFF) & vexMode=0 & addrsize=0 & opsize=1 & byte=0xc9         { local tmp:$(SIZE) = segment(SS, BP); local val:4 = *:4 tmp; ESP = EBP; SP = SP + 4; EBP = val; }
+:LEAVE          is $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0xc9         { leave44(); }
+:LEAVE          is $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0xc9         { leave42(); }
 @ifdef IA64
-:LEAVE          is $(LONGMODE_ON) & vexMode=0 & opsize=0 & byte=0xc9         { RSP = RBP; pop82(BP); }
-:LEAVE          is $(LONGMODE_ON) & vexMode=0 & byte=0xc9   { RSP = RBP; pop88(RBP); }
+:LEAVE          is $(LONGMODE_ON) & vexMode=0 & opsize=0 & byte=0xc9         { local val:2 = *:2 RBP; RSP = RBP + 2; BP = val; }
+:LEAVE          is $(LONGMODE_ON) & vexMode=0 & byte=0xc9   { local val:8 = *:8 RBP; RSP = RBP + 8; RBP = val; }
 @endif
 
 define pcodeop GlobalDescriptorTableRegister;
@@ -4515,13 +4607,19 @@ define pcodeop swap_bytes;
 :PAUSE          is vexMode=0 & opsize=0 & $(PRE_F3) & byte=0x90     {  }
 :PAUSE          is vexMode=0 & opsize=1 & $(PRE_F3) & byte=0x90     {  }
 
-:POP rm16        is $(LONGMODE_OFF) & vexMode=0 & addrsize=0 & opsize=0 & byte=0x8f; rm16 & reg_opcode=0 ... { local val:2 = 0; pop22(val); build rm16; rm16 = val; }
-:POP rm16        is $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0x8f; rm16 & reg_opcode=0 ... { local val:2 = 0; pop42(val); build rm16; rm16 = val; }
-:POP rm32        is $(LONGMODE_OFF) & vexMode=0 & addrsize=0 & opsize=1 & byte=0x8f; rm32 & reg_opcode=0 ... { local val:4 = 0; pop24(val); build rm32; rm32 = val; }
-:POP rm32        is $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0x8f; rm32 & reg_opcode=0 ... { local val:4 = 0; pop44(val); build rm32; rm32 = val; }
+:POP Rmr16       is $(LONGMODE_OFF) & vexMode=0 & addrsize=0 & opsize=0 & byte=0x8f; mod=3 & reg_opcode=0 & Rmr16 { local val:2 = 0; pop22(val); Rmr16 = val; }
+:POP "word ptr" Mem is $(LONGMODE_OFF) & vexMode=0 & addrsize=0 & opsize=0 & byte=0x8f; (mod != 0b11 & reg_opcode=0) ... & Mem { local src:$(SIZE) = segment(SS, SP); local val:2 = *:2 src; local old_sp:2 = SP; SP = old_sp + 2; build Mem; local dst:$(SIZE) = Mem; SP = old_sp; *:2 dst = val; SP = old_sp + 2; }
+:POP Rmr16       is $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0x8f; mod=3 & reg_opcode=0 & Rmr16 { local val:2 = 0; pop42(val); Rmr16 = val; }
+:POP "word ptr" Mem is $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0x8f; (mod != 0b11 & reg_opcode=0) ... & Mem { local val:2 = *:2 $(STACKPTR); local old_esp:4 = ESP; ESP = old_esp + 2; build Mem; local dst:$(SIZE) = Mem; ESP = old_esp; *:2 dst = val; ESP = old_esp + 2; }
+:POP Rmr32       is $(LONGMODE_OFF) & vexMode=0 & addrsize=0 & opsize=1 & byte=0x8f; mod=3 & reg_opcode=0 & Rmr32 { local val:4 = 0; pop24(val); Rmr32 = val; }
+:POP "dword ptr" Mem is $(LONGMODE_OFF) & vexMode=0 & addrsize=0 & opsize=1 & byte=0x8f; (mod != 0b11 & reg_opcode=0) ... & Mem { local src:$(SIZE) = segment(SS, SP); local val:4 = *:4 src; local old_sp:2 = SP; SP = old_sp + 4; build Mem; local dst:$(SIZE) = Mem; SP = old_sp; *:4 dst = val; SP = old_sp + 4; }
+:POP Rmr32       is $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0x8f; mod=3 & reg_opcode=0 & Rmr32 { local val:4 = 0; pop44(val); Rmr32 = val; }
+:POP "dword ptr" Mem is $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0x8f; (mod != 0b11 & reg_opcode=0) ... & Mem { local val:4 = *:4 $(STACKPTR); local old_esp:4 = ESP; ESP = old_esp + 4; build Mem; local dst:$(SIZE) = Mem; ESP = old_esp; *:4 dst = val; ESP = old_esp + 4; }
 @ifdef IA64
-:POP rm16        is $(LONGMODE_ON) & vexMode=0 & opsize=0 & byte=0x8f; rm16 & reg_opcode=0 ... { local val:2 = 0; pop82(val); build rm16; rm16 = val; }
-:POP rm64        is $(LONGMODE_ON) & vexMode=0 &            byte=0x8f; rm64 & reg_opcode=0 ... { local val:8 = 0; pop88(val); build rm64; rm64 = val; }
+:POP Rmr16       is $(LONGMODE_ON) & vexMode=0 & opsize=0 & byte=0x8f; mod=3 & reg_opcode=0 & Rmr16 { local val:2 = 0; pop82(val); Rmr16 = val; }
+:POP "word ptr" Mem is $(LONGMODE_ON) & vexMode=0 & opsize=0 & byte=0x8f; (mod != 0b11 & reg_opcode=0) ... & Mem { local val:2 = *:2 RSP; local old_rsp:8 = RSP; RSP = old_rsp + 2; build Mem; local dst:$(SIZE) = Mem; RSP = old_rsp; *:2 dst = val; RSP = old_rsp + 2; }
+:POP Rmr64       is $(LONGMODE_ON) & vexMode=0 &            byte=0x8f; mod=3 & reg_opcode=0 & Rmr64 { local val:8 = 0; pop88(val); Rmr64 = val; }
+:POP "qword ptr" Mem is $(LONGMODE_ON) & vexMode=0 &        byte=0x8f; (mod != 0b11 & reg_opcode=0) ... & Mem { local val:8 = *:8 RSP; local old_rsp:8 = RSP; RSP = old_rsp + 8; build Mem; local dst:$(SIZE) = Mem; RSP = old_rsp; *:8 dst = val; RSP = old_rsp + 8; }
 @endif
 
 :POP Rmr16      is $(LONGMODE_OFF) & vexMode=0 & addrsize=0 & opsize=0 & row=5 & page=1 & Rmr16       { local val:2 = 0; pop22(val); Rmr16 = val; }
@@ -4552,10 +4650,10 @@ define pcodeop swap_bytes;
 :POP GS         is $(LONGMODE_ON) & vexMode=0 &            byte=0xf; byte=0xa9 & GS    { popseg88(GS); }
 @endif
 
-:POPA           is $(LONGMODE_OFF) & vexMode=0 & addrsize=0 & opsize=0 & byte=0x61            { pop22(DI); pop22(SI); pop22(BP); tmp:2=0; pop22(tmp); pop22(BX); pop22(DX); pop22(CX); pop22(AX); }
-:POPA           is $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0x61            { pop42(DI); pop42(SI); pop42(BP); tmp:2=0; pop42(tmp); pop42(BX); pop42(DX); pop42(CX); pop42(AX); }
-:POPAD          is $(LONGMODE_OFF) & vexMode=0 & addrsize=0 & opsize=1 & byte=0x61            { pop24(EDI); pop24(ESI); pop24(EBP); tmp:4=0; pop24(tmp); pop24(EBX); pop24(EDX); pop24(ECX); pop24(EAX); }
-:POPAD          is $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0x61            { pop44(EDI); pop44(ESI); pop44(EBP); tmp:4=0; pop44(tmp); pop44(EBX); pop44(EDX); pop44(ECX); pop44(EAX); }
+:POPA           is $(LONGMODE_OFF) & vexMode=0 & addrsize=0 & opsize=0 & byte=0x61            { local a0:$(SIZE)=segment(SS,SP); local a1:$(SIZE)=segment(SS,SP+2); local a2:$(SIZE)=segment(SS,SP+4); local a3:$(SIZE)=segment(SS,SP+6); local a4:$(SIZE)=segment(SS,SP+8); local a5:$(SIZE)=segment(SS,SP+10); local a6:$(SIZE)=segment(SS,SP+12); local a7:$(SIZE)=segment(SS,SP+14); local v_di:2=*:2 a0; local v_si:2=*:2 a1; local v_bp:2=*:2 a2; local v_sp:2=*:2 a3; local v_bx:2=*:2 a4; local v_dx:2=*:2 a5; local v_cx:2=*:2 a6; local v_ax:2=*:2 a7; SP=SP+16; DI=v_di; SI=v_si; BP=v_bp; BX=v_bx; DX=v_dx; CX=v_cx; AX=v_ax; }
+:POPA           is $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0x61            { local v_di:2=*:2 $(STACKPTR); local v_si:2=*:2 ($(STACKPTR)+2); local v_bp:2=*:2 ($(STACKPTR)+4); local v_sp:2=*:2 ($(STACKPTR)+6); local v_bx:2=*:2 ($(STACKPTR)+8); local v_dx:2=*:2 ($(STACKPTR)+10); local v_cx:2=*:2 ($(STACKPTR)+12); local v_ax:2=*:2 ($(STACKPTR)+14); ESP=ESP+16; DI=v_di; SI=v_si; BP=v_bp; BX=v_bx; DX=v_dx; CX=v_cx; AX=v_ax; }
+:POPAD          is $(LONGMODE_OFF) & vexMode=0 & addrsize=0 & opsize=1 & byte=0x61            { local a0:$(SIZE)=segment(SS,SP); local a1:$(SIZE)=segment(SS,SP+4); local a2:$(SIZE)=segment(SS,SP+8); local a3:$(SIZE)=segment(SS,SP+12); local a4:$(SIZE)=segment(SS,SP+16); local a5:$(SIZE)=segment(SS,SP+20); local a6:$(SIZE)=segment(SS,SP+24); local a7:$(SIZE)=segment(SS,SP+28); local v_edi:4=*:4 a0; local v_esi:4=*:4 a1; local v_ebp:4=*:4 a2; local v_esp:4=*:4 a3; local v_ebx:4=*:4 a4; local v_edx:4=*:4 a5; local v_ecx:4=*:4 a6; local v_eax:4=*:4 a7; SP=SP+32; EDI=v_edi; ESI=v_esi; EBP=v_ebp; EBX=v_ebx; EDX=v_edx; ECX=v_ecx; EAX=v_eax; }
+:POPAD          is $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0x61            { local v_edi:4=*:4 $(STACKPTR); local v_esi:4=*:4 ($(STACKPTR)+4); local v_ebp:4=*:4 ($(STACKPTR)+8); local v_esp:4=*:4 ($(STACKPTR)+12); local v_ebx:4=*:4 ($(STACKPTR)+16); local v_edx:4=*:4 ($(STACKPTR)+20); local v_ecx:4=*:4 ($(STACKPTR)+24); local v_eax:4=*:4 ($(STACKPTR)+28); ESP=ESP+32; EDI=v_edi; ESI=v_esi; EBP=v_ebp; EBX=v_ebx; EDX=v_edx; ECX=v_ecx; EAX=v_eax; }
 :POPF           is $(LONGMODE_OFF) & vexMode=0 & addrsize=0 & opsize=0 & byte=0x9d            { pop22(flags); unpackflags(flags); }
 :POPF           is $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0x9d            { pop42(flags); unpackflags(flags); }
 :POPFD          is $(LONGMODE_OFF) & vexMode=0 & addrsize=0 & opsize=1 & byte=0x9d            { pop24(eflags); unpackflags(eflags); unpackeflags(eflags); }
@@ -4640,10 +4738,10 @@ define pcodeop ptwrite;
 :PUSH GS        is $(LONGMODE_ON) & vexMode=0 &            byte=0xf; byte=0xa8 & GS        { pushseg88(GS); }
 @endif
 
-:PUSHA          is $(LONGMODE_OFF) & vexMode=0 & addrsize=0 & opsize=0 & byte=0x60            { local tmp=SP; push22(AX); push22(CX); push22(DX); push22(BX); push22(tmp); push22(BP); push22(SI); push22(DI); }
-:PUSHA          is $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0x60            { local tmp=SP; push42(AX); push42(CX); push42(DX); push42(BX); push42(tmp); push42(BP); push42(SI); push42(DI); }
-:PUSHAD         is $(LONGMODE_OFF) & vexMode=0 & addrsize=0 & opsize=1 & byte=0x60            { local tmp=ESP; push24(EAX); push24(ECX); push24(EDX); push24(EBX); push24(tmp); push24(EBP); push24(ESI); push24(EDI); }
-:PUSHAD         is $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0x60            { local tmp=ESP; push44(EAX); push44(ECX); push44(EDX); push44(EBX); push44(tmp); push44(EBP); push44(ESI); push44(EDI); }
+:PUSHA          is $(LONGMODE_OFF) & vexMode=0 & addrsize=0 & opsize=0 & byte=0x60            { local tmp:2=SP; local a7:$(SIZE)=segment(SS,SP-16); local a6:$(SIZE)=segment(SS,SP-14); local a5:$(SIZE)=segment(SS,SP-12); local a4:$(SIZE)=segment(SS,SP-10); local a3:$(SIZE)=segment(SS,SP-8); local a2:$(SIZE)=segment(SS,SP-6); local a1:$(SIZE)=segment(SS,SP-4); local a0:$(SIZE)=segment(SS,SP-2); *:2 a7=DI; *:2 a6=SI; *:2 a5=BP; *:2 a4=tmp; *:2 a3=BX; *:2 a2=DX; *:2 a1=CX; *:2 a0=AX; SP=SP-16; }
+:PUSHA          is $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0x60            { local tmp:2=SP; *:2 ($(STACKPTR)-16)=DI; *:2 ($(STACKPTR)-14)=SI; *:2 ($(STACKPTR)-12)=BP; *:2 ($(STACKPTR)-10)=tmp; *:2 ($(STACKPTR)-8)=BX; *:2 ($(STACKPTR)-6)=DX; *:2 ($(STACKPTR)-4)=CX; *:2 ($(STACKPTR)-2)=AX; $(STACKPTR)=$(STACKPTR)-16; }
+:PUSHAD         is $(LONGMODE_OFF) & vexMode=0 & addrsize=0 & opsize=1 & byte=0x60            { local tmp:4=ESP; local a7:$(SIZE)=segment(SS,SP-32); local a6:$(SIZE)=segment(SS,SP-28); local a5:$(SIZE)=segment(SS,SP-24); local a4:$(SIZE)=segment(SS,SP-20); local a3:$(SIZE)=segment(SS,SP-16); local a2:$(SIZE)=segment(SS,SP-12); local a1:$(SIZE)=segment(SS,SP-8); local a0:$(SIZE)=segment(SS,SP-4); *:4 a7=EDI; *:4 a6=ESI; *:4 a5=EBP; *:4 a4=tmp; *:4 a3=EBX; *:4 a2=EDX; *:4 a1=ECX; *:4 a0=EAX; SP=SP-32; }
+:PUSHAD         is $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0x60            { local tmp:4=ESP; *:4 ($(STACKPTR)-32)=EDI; *:4 ($(STACKPTR)-28)=ESI; *:4 ($(STACKPTR)-24)=EBP; *:4 ($(STACKPTR)-20)=tmp; *:4 ($(STACKPTR)-16)=EBX; *:4 ($(STACKPTR)-12)=EDX; *:4 ($(STACKPTR)-8)=ECX; *:4 ($(STACKPTR)-4)=EAX; $(STACKPTR)=$(STACKPTR)-32; }
 
 :PUSHF          is $(LONGMODE_OFF) & vexMode=0 & addrsize=0 & opsize=0 & byte=0x9c            { packflags(flags); push22(flags); }
 :PUSHF          is $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0x9c            { packflags(flags); push42(flags); }
@@ -4775,17 +4873,17 @@ define pcodeop rdtsc;
 :RET            is $(LONGMODE_ON) & vexMode=0 & byte=0xc3            { pop88(RIP); return [RIP]; }
 @endif
 
-:RETF           is vexMode=0 & addrsize=0 & opsize=0 & byte=0xcb            { pop22(IP); pop22(CS); EIP = segment(CS,IP); return [EIP]; }
-:RETF           is $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0xcb            { pop42(IP); EIP=zext(IP); pop42(CS); return [EIP]; }        
+:RETF           is vexMode=0 & addrsize=0 & opsize=0 & byte=0xcb            { local a0:$(SIZE)=segment(SS,SP); local a1:$(SIZE)=segment(SS,SP+2); local new_ip:2=*:2 a0; local new_cs:2=*:2 a1; SP=SP+4; IP=new_ip; CS=new_cs; EIP=segment(CS,IP); return [EIP]; }
+:RETF           is $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0xcb            { local new_ip:2=*:2 $(STACKPTR); local new_cs:2=*:2 ($(STACKPTR)+2); ESP=ESP+4; IP=new_ip; EIP=zext(IP); CS=new_cs; return [EIP]; }
 @ifdef IA64
-:RETF           is $(LONGMODE_ON) & vexMode=0 & addrsize=1 & opsize=0 & byte=0xcb            { pop82(IP); RIP=zext(IP); pop82(CS); return [RIP]; }        
-:RETF           is $(LONGMODE_ON) & vexMode=0 & addrsize=2 & opsize=0 & byte=0xcb            { pop82(IP); RIP=zext(IP); pop82(CS); return [RIP]; }        
+:RETF           is $(LONGMODE_ON) & vexMode=0 & addrsize=1 & opsize=0 & byte=0xcb            { local new_ip:2=*:2 RSP; local new_cs:2=*:2 (RSP+2); RSP=RSP+4; IP=new_ip; RIP=zext(IP); CS=new_cs; return [RIP]; }
+:RETF           is $(LONGMODE_ON) & vexMode=0 & addrsize=2 & opsize=0 & byte=0xcb            { local new_ip:2=*:2 RSP; local new_cs:2=*:2 (RSP+2); RSP=RSP+4; IP=new_ip; RIP=zext(IP); CS=new_cs; return [RIP]; }
 @endif
-:RETF           is vexMode=0 & addrsize=0 & opsize=1 & byte=0xcb            { pop24(EIP); tmp:4=0; pop24(tmp); CS=tmp(0); return [EIP]; }
-:RETF           is vexMode=0 & addrsize=1 & opsize=1 & byte=0xcb            { pop44(EIP); tmp:4=0; pop44(tmp); CS=tmp(0); return [EIP]; }
+:RETF           is vexMode=0 & addrsize=0 & opsize=1 & byte=0xcb            { local a0:$(SIZE)=segment(SS,SP); local a1:$(SIZE)=segment(SS,SP+4); local new_eip:4=*:4 a0; local new_cs:4=*:4 a1; SP=SP+8; EIP=new_eip; CS=new_cs(0); return [EIP]; }
+:RETF           is vexMode=0 & addrsize=1 & opsize=1 & byte=0xcb            { local new_eip:4=*:4 $(STACKPTR); local new_cs:4=*:4 ($(STACKPTR)+4); ESP=ESP+8; EIP=new_eip; CS=new_cs(0); return [EIP]; }
 @ifdef IA64
-:RETF           is $(LONGMODE_ON) & vexMode=0 & addrsize=2 & opsize=1 & byte=0xcb            { pop84(EIP); RIP=zext(EIP); tmp:4=0; pop84(tmp); CS=tmp(0); return [RIP]; }
-:RETF           is $(LONGMODE_ON) & vexMode=0 & addrsize=2 & opsize=2 & byte=0xcb            { pop88(RIP); tmp:8=0; pop88(tmp); CS=tmp(0); return [RIP]; }
+:RETF           is $(LONGMODE_ON) & vexMode=0 & addrsize=2 & opsize=1 & byte=0xcb            { local new_eip:4=*:4 RSP; local new_cs:4=*:4 (RSP+4); RSP=RSP+8; EIP=new_eip; RIP=zext(EIP); CS=new_cs(0); return [RIP]; }
+:RETF           is $(LONGMODE_ON) & vexMode=0 & addrsize=2 & opsize=2 & byte=0xcb            { local new_rip:8=*:8 RSP; local new_cs:8=*:8 (RSP+8); RSP=RSP+16; RIP=new_rip; CS=new_cs(0); return [RIP]; }
 @endif
 
 :RET imm16      is $(LONGMODE_OFF) & vexMode=0 & addrsize=0 & opsize=0 & byte=0xc2; imm16     { pop22(IP); EIP=zext(IP); SP=SP+imm16; return [EIP]; }      
@@ -4796,14 +4894,14 @@ define pcodeop rdtsc;
 :RET imm16      is $(LONGMODE_ON) & vexMode=0 & byte=0xc2; imm16     { pop88(RIP); RSP=RSP+imm16; return [RIP]; }
 @endif
 
-:RETF imm16     is vexMode=0 & addrsize=0 & opsize=0 & byte=0xca; imm16     { pop22(IP); EIP=zext(IP); pop22(CS); SP=SP+imm16; return [EIP]; }       
-:RETF imm16     is vexMode=0 & addrsize=1 & opsize=0 & byte=0xca; imm16     { pop42(IP); EIP=zext(IP); pop42(CS); ESP=ESP+imm16; return [EIP]; }         
+:RETF imm16     is vexMode=0 & addrsize=0 & opsize=0 & byte=0xca; imm16     { local a0:$(SIZE)=segment(SS,SP); local a1:$(SIZE)=segment(SS,SP+2); local new_ip:2=*:2 a0; local new_cs:2=*:2 a1; SP=SP+4+imm16; IP=new_ip; EIP=zext(IP); CS=new_cs; return [EIP]; }
+:RETF imm16     is vexMode=0 & addrsize=1 & opsize=0 & byte=0xca; imm16     { local new_ip:2=*:2 $(STACKPTR); local new_cs:2=*:2 ($(STACKPTR)+2); ESP=ESP+4+imm16; IP=new_ip; EIP=zext(IP); CS=new_cs; return [EIP]; }
 @ifdef IA64
-:RETF imm16     is $(LONGMODE_ON) & vexMode=0 & addrsize=2 & opsize=0 & byte=0xca; imm16     { pop82(IP); RIP=zext(IP); pop82(CS); RSP=RSP+imm16; return [RIP]; }         
+:RETF imm16     is $(LONGMODE_ON) & vexMode=0 & addrsize=2 & opsize=0 & byte=0xca; imm16     { local new_ip:2=*:2 RSP; local new_cs:2=*:2 (RSP+2); RSP=RSP+4+imm16; IP=new_ip; RIP=zext(IP); CS=new_cs; return [RIP]; }
 @endif
 
-:RETF imm16     is vexMode=0 & addrsize=0 & opsize=1 & byte=0xca; imm16     { pop24(EIP); tmp:4=0; pop24(tmp); CS=tmp(0); SP=SP+imm16; return [EIP]; }
-:RETF imm16     is vexMode=0 & addrsize=1 & opsize=1 & byte=0xca; imm16     { pop44(EIP); tmp:4=0; pop44(tmp); CS=tmp(0); ESP=ESP+imm16; return [EIP]; }
+:RETF imm16     is vexMode=0 & addrsize=0 & opsize=1 & byte=0xca; imm16     { local a0:$(SIZE)=segment(SS,SP); local a1:$(SIZE)=segment(SS,SP+4); local new_eip:4=*:4 a0; local new_cs:4=*:4 a1; SP=SP+8+imm16; EIP=new_eip; CS=new_cs(0); return [EIP]; }
+:RETF imm16     is vexMode=0 & addrsize=1 & opsize=1 & byte=0xca; imm16     { local new_eip:4=*:4 $(STACKPTR); local new_cs:4=*:4 ($(STACKPTR)+4); ESP=ESP+8+imm16; EIP=new_eip; CS=new_cs(0); return [EIP]; }
 
 # Segmented protected mode (`segmented=1`): the stack is SS:ESP, so every implicit
 # stack access goes through segment(SS, ESP).  These mirror the flat 32-bit forms
@@ -4814,32 +4912,34 @@ define pcodeop rdtsc;
 :CALL rel32     is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0xe8; simm32=0 & rel32      { spush44(&:4 inst_next); goto rel32; }
 :CALL rm16      is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0xff; rm16 & reg_opcode=2 ...   { local dest:2 = rm16; spush42(&:2 inst_next); call [dest]; }
 :CALL rm32      is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0xff; rm32 & reg_opcode=2 ...   { local dest:4 = rm32; spush44(&:4 inst_next); call [dest]; }
-:CALLF ptr1616      is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0x9a; ptr1616           { spush42(CS); build ptr1616; spush42(&:2 inst_next); call ptr1616; }
-:CALLF ptr1632      is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0x9a; ptr1632           { spushseg44(CS); build ptr1632; spush44(&:4 inst_next); call ptr1632; }
+:CALLF ptr1616      is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0x9a; ptr1616           { build ptr1616; spush42_2(CS, &:2 inst_next); call ptr1616; }
+:CALLF ptr1632      is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0x9a; ptr1632           { build ptr1632; spushseg44_44(CS, &:4 inst_next); call ptr1632; }
 :CALLF segAddr32   is $(LONGMODE_OFF) & segmented=1 & vexMode=0 & addrsize=1 & opsize=0 & byte=0xff; reg_opcode=3 ... & segAddr32 {
   local lin:4 = segAddr32:4; local dest:4 = zext(*:2 lin); local sel:2 = *:2 (lin + 2);
-  spush42(CS); spush42(&:2 inst_next); CS = sel; call [dest]; }
+  spush42_2(CS, &:2 inst_next); CS = sel; call [dest]; }
 :ENTER imm16,enterFrames is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0xc8; imm16; enterFrames & low5=0x00 {
         spush44(EBP);
         EBP = ESP;
         ESP = ESP - imm16;
 }
 :ENTER imm16,enterFrames is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0xc8; imm16; enterFrames & low5=0x01 {
-        spush44(EBP);
-        frameTemp:4 = ESP;
-
-        spush44(frameTemp);
+        frameTemp:4 = ESP - 4;
+        local a2:$(SIZE) = segment(SS, ESP - 8);
+        local a1:$(SIZE) = segment(SS, ESP - 4);
+        *:4 a2 = frameTemp;
+        *:4 a1 = EBP;
         EBP = frameTemp;
-        ESP = ESP - imm16;
+        ESP = ESP - 8 - imm16;
 }
 :ENTER imm16,enterFrames is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0xc8; imm16; enterFrames {
-        spush44(EBP);
-        frameTemp:4 = ESP;
+        frameTemp:4 = ESP - 4;
+        local a0:$(SIZE) = segment(SS, frameTemp);
+        *:4 a0 = EBP;
 @ifdef IA64
-        ESPt:$(SIZE) = zext(ESP);
+        ESPt:$(SIZE) = zext(frameTemp);
         EBPt:$(SIZE) = zext(EBP);
 @else
-        ESPt:$(SIZE) = ESP;
+        ESPt:$(SIZE) = frameTemp;
         EBPt:$(SIZE) = EBP;
 @endif
 
@@ -4851,13 +4951,11 @@ define pcodeop rdtsc;
         ii = ii - 1;
         if (ii s> 0) goto <loop>;
 
+        local alast:$(SIZE) = segment(SS, ESPt:4 - 4);
+        *:4 alast = frameTemp;
         tmp_offset:4 = 4 * zext(enterFrames - 1);
-        ESP = ESP - tmp_offset;
-        EBP = EBP - tmp_offset;
-
-        spush44(frameTemp);
         EBP = frameTemp;
-        ESP = ESP - imm16;
+        ESP = frameTemp - tmp_offset - 4 - imm16;
 }
 :ENTER imm16,enterFrames is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0xc8; imm16; enterFrames & low5=0x00 {
         spush42(BP);
@@ -4865,21 +4963,24 @@ define pcodeop rdtsc;
         SP = SP - imm16;
 }
 :ENTER imm16,enterFrames is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0xc8; imm16; enterFrames & low5=0x01 {
-        spush42(BP);
-        frameTemp:2 = SP;
-
-        spush42(frameTemp);
+        frameTemp:2 = SP - 2;
+        local a2:$(SIZE) = segment(SS, ESP - 4);
+        local a1:$(SIZE) = segment(SS, ESP - 2);
+        *:2 a2 = frameTemp;
+        *:2 a1 = BP;
+        ESP = ESP - 4;
         BP = frameTemp;
         SP = SP - imm16;
 }
 :ENTER imm16,enterFrames is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0xc8; imm16; enterFrames {
-        spush42(BP);
-        frameTemp:2 = SP;
+        frameTemp:2 = SP - 2;
+        local a0:$(SIZE) = segment(SS, ESP - 2);
+        *:2 a0 = BP;
 @ifdef IA64
-        ESPt:$(SIZE) = zext(ESP);
+        ESPt:$(SIZE) = zext(ESP - 2);
         EBPt:$(SIZE) = zext(EBP);
 @else
-        ESPt:$(SIZE) = ESP;
+        ESPt:$(SIZE) = ESP - 2;
         EBPt:$(SIZE) = EBP;
 @endif
 
@@ -4891,20 +4992,21 @@ define pcodeop rdtsc;
         ii = ii - 1;
         if (ii s> 0) goto <loop>;
 
+        local alast:$(SIZE) = segment(SS, ESPt:4 - 2);
+        *:2 alast = frameTemp;
         tmp_offset:4 = 2 * zext(enterFrames - 1);
-        ESP = ESP - tmp_offset;
-        EBP = EBP - tmp_offset;
-
-        spush42(frameTemp);
+        ESP = ESP - 4 - tmp_offset;
         BP = frameTemp;
         SP = SP - imm16;
 }
-:IRET           is segmented=1 & vexMode=0 & addrsize=1 & opsize=0 & byte=0xcf            { spop42(IP); EIP=zext(IP); spop42(CS); spop42(flags); return [EIP]; }    
-:IRETD          is segmented=1 & vexMode=0 & addrsize=1 & opsize=1 & byte=0xcf            { spop44(EIP); tmp:4=0; spop44(tmp); CS=tmp(0); spop44(eflags); return [EIP]; }
-:LEAVE          is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0xc9         { ESP = EBP; spop44(EBP); }
-:LEAVE          is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0xc9         { ESP = EBP; spop42(BP); }
-:POP rm16        is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0x8f; rm16 & reg_opcode=0 ... { local val:2 = 0; spop42(val); build rm16; rm16 = val; }
-:POP rm32        is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0x8f; rm32 & reg_opcode=0 ... { local val:4 = 0; spop44(val); build rm32; rm32 = val; }
+:IRET           is segmented=1 & vexMode=0 & addrsize=1 & opsize=0 & byte=0xcf            { local a0:$(SIZE)=segment(SS,ESP); local a1:$(SIZE)=segment(SS,ESP+2); local a2:$(SIZE)=segment(SS,ESP+4); local new_ip:2=*:2 a0; local new_cs:2=*:2 a1; local new_fl:2=*:2 a2; ESP=ESP+6; IP=new_ip; EIP=zext(IP); CS=new_cs; flags=new_fl; return [EIP]; }
+:IRETD          is segmented=1 & vexMode=0 & addrsize=1 & opsize=1 & byte=0xcf            { local a0:$(SIZE)=segment(SS,ESP); local a1:$(SIZE)=segment(SS,ESP+4); local a2:$(SIZE)=segment(SS,ESP+8); local new_eip:4=*:4 a0; local new_cs:4=*:4 a1; local new_fl:4=*:4 a2; ESP=ESP+12; EIP=new_eip; CS=new_cs(0); eflags=new_fl; return [EIP]; }
+:LEAVE          is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0xc9         { local tmp:$(SIZE)=segment(SS,EBP); local val:4=*:4 tmp; ESP=EBP+4; EBP=val; }
+:LEAVE          is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0xc9         { local tmp:$(SIZE)=segment(SS,EBP); local val:2=*:2 tmp; ESP=EBP+2; BP=val; }
+:POP Rmr16       is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0x8f; mod=3 & reg_opcode=0 & Rmr16 { local val:2 = 0; spop42(val); Rmr16 = val; }
+:POP "word ptr" Mem is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0x8f; (mod != 0b11 & reg_opcode=0) ... & Mem { local src:$(SIZE)=segment(SS,ESP); local val:2=*:2 src; local old_esp:4=ESP; ESP=old_esp+2; build Mem; local dst:$(SIZE)=Mem; ESP=old_esp; *:2 dst=val; ESP=old_esp+2; }
+:POP Rmr32       is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0x8f; mod=3 & reg_opcode=0 & Rmr32 { local val:4 = 0; spop44(val); Rmr32 = val; }
+:POP "dword ptr" Mem is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0x8f; (mod != 0b11 & reg_opcode=0) ... & Mem { local src:$(SIZE)=segment(SS,ESP); local val:4=*:4 src; local old_esp:4=ESP; ESP=old_esp+4; build Mem; local dst:$(SIZE)=Mem; ESP=old_esp; *:4 dst=val; ESP=old_esp+4; }
 :POP Rmr16      is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & row=5 & page=1 & Rmr16       { local val:2 = 0; spop42(val); Rmr16 = val; }
 :POP Rmr32      is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & row=5 & page=1 & Rmr32       { local val:4 = 0; spop44(val); Rmr32 = val; }
 :POP DS         is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & byte=0x1f & DS              { spopseg44(DS); }
@@ -4912,8 +5014,8 @@ define pcodeop rdtsc;
 :POP SS         is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & byte=0x17 & SS              { spopseg44(SS); }
 :POP FS         is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & byte=0xf; byte=0xa1 & FS    { spopseg44(FS); }
 :POP GS         is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & opsize=1 & byte=0xf; byte=0xa9 & GS    { spopseg44(GS); }
-:POPA           is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0x61            { spop42(DI); spop42(SI); spop42(BP); tmp:2=0; spop42(tmp); spop42(BX); spop42(DX); spop42(CX); spop42(AX); }
-:POPAD          is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0x61            { spop44(EDI); spop44(ESI); spop44(EBP); tmp:4=0; spop44(tmp); spop44(EBX); spop44(EDX); spop44(ECX); spop44(EAX); }
+:POPA           is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0x61            { local a0:$(SIZE)=segment(SS,ESP); local a1:$(SIZE)=segment(SS,ESP+2); local a2:$(SIZE)=segment(SS,ESP+4); local a3:$(SIZE)=segment(SS,ESP+6); local a4:$(SIZE)=segment(SS,ESP+8); local a5:$(SIZE)=segment(SS,ESP+10); local a6:$(SIZE)=segment(SS,ESP+12); local a7:$(SIZE)=segment(SS,ESP+14); local v_di:2=*:2 a0; local v_si:2=*:2 a1; local v_bp:2=*:2 a2; local v_sp:2=*:2 a3; local v_bx:2=*:2 a4; local v_dx:2=*:2 a5; local v_cx:2=*:2 a6; local v_ax:2=*:2 a7; ESP=ESP+16; DI=v_di; SI=v_si; BP=v_bp; BX=v_bx; DX=v_dx; CX=v_cx; AX=v_ax; }
+:POPAD          is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0x61            { local a0:$(SIZE)=segment(SS,ESP); local a1:$(SIZE)=segment(SS,ESP+4); local a2:$(SIZE)=segment(SS,ESP+8); local a3:$(SIZE)=segment(SS,ESP+12); local a4:$(SIZE)=segment(SS,ESP+16); local a5:$(SIZE)=segment(SS,ESP+20); local a6:$(SIZE)=segment(SS,ESP+24); local a7:$(SIZE)=segment(SS,ESP+28); local v_edi:4=*:4 a0; local v_esi:4=*:4 a1; local v_ebp:4=*:4 a2; local v_esp:4=*:4 a3; local v_ebx:4=*:4 a4; local v_edx:4=*:4 a5; local v_ecx:4=*:4 a6; local v_eax:4=*:4 a7; ESP=ESP+32; EDI=v_edi; ESI=v_esi; EBP=v_ebp; EBX=v_ebx; EDX=v_edx; ECX=v_ecx; EAX=v_eax; }
 :POPF           is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0x9d            { spop42(flags); unpackflags(flags); }
 :POPFD          is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0x9d            { spop44(eflags); unpackflags(eflags); unpackeflags(eflags); }
 :PUSH rm16      is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0xff; rm16 & reg_opcode=6 ... { spush42(rm16); }
@@ -4930,21 +5032,21 @@ define pcodeop rdtsc;
 :PUSH ES        is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & byte=0x6 & ES               { spushseg44(ES); }
 :PUSH FS        is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & byte=0xf; byte=0xa0 & FS        { spushseg44(FS); }
 :PUSH GS        is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & byte=0xf; byte=0xa8 & GS        { spushseg44(GS); }
-:PUSHA          is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0x60            { local tmp=SP; spush42(AX); spush42(CX); spush42(DX); spush42(BX); spush42(tmp); spush42(BP); spush42(SI); spush42(DI); }
-:PUSHAD         is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0x60            { local tmp=ESP; spush44(EAX); spush44(ECX); spush44(EDX); spush44(EBX); spush44(tmp); spush44(EBP); spush44(ESI); spush44(EDI); }
+:PUSHA          is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0x60            { local tmp:2=SP; local a7:$(SIZE)=segment(SS,ESP-16); local a6:$(SIZE)=segment(SS,ESP-14); local a5:$(SIZE)=segment(SS,ESP-12); local a4:$(SIZE)=segment(SS,ESP-10); local a3:$(SIZE)=segment(SS,ESP-8); local a2:$(SIZE)=segment(SS,ESP-6); local a1:$(SIZE)=segment(SS,ESP-4); local a0:$(SIZE)=segment(SS,ESP-2); *:2 a7=DI; *:2 a6=SI; *:2 a5=BP; *:2 a4=tmp; *:2 a3=BX; *:2 a2=DX; *:2 a1=CX; *:2 a0=AX; ESP=ESP-16; }
+:PUSHAD         is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0x60            { local tmp:4=ESP; local a7:$(SIZE)=segment(SS,ESP-32); local a6:$(SIZE)=segment(SS,ESP-28); local a5:$(SIZE)=segment(SS,ESP-24); local a4:$(SIZE)=segment(SS,ESP-20); local a3:$(SIZE)=segment(SS,ESP-16); local a2:$(SIZE)=segment(SS,ESP-12); local a1:$(SIZE)=segment(SS,ESP-8); local a0:$(SIZE)=segment(SS,ESP-4); *:4 a7=EDI; *:4 a6=ESI; *:4 a5=EBP; *:4 a4=tmp; *:4 a3=EBX; *:4 a2=EDX; *:4 a1=ECX; *:4 a0=EAX; ESP=ESP-32; }
 :PUSHF          is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0x9c            { packflags(flags); spush42(flags); }
 :PUSHFD         is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0x9c            { packflags(eflags); packeflags(eflags); spush44(eflags); }
 :RET            is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0xc3            { spop42(IP); EIP=zext(IP); return [EIP]; }
 :RET            is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0xc3            { spop44(EIP); return [EIP]; }
-:RETF           is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0xcb            { spop42(IP); EIP=zext(IP); spop42(CS); return [EIP]; }        
-:RETF           is segmented=1 & vexMode=0 & addrsize=1 & opsize=1 & byte=0xcb            { spop44(EIP); tmp:4=0; spop44(tmp); CS=tmp(0); return [EIP]; }
+:RETF           is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0xcb            { local a0:$(SIZE)=segment(SS,ESP); local a1:$(SIZE)=segment(SS,ESP+2); local new_ip:2=*:2 a0; local new_cs:2=*:2 a1; ESP=ESP+4; IP=new_ip; EIP=zext(IP); CS=new_cs; return [EIP]; }
+:RETF           is segmented=1 & vexMode=0 & addrsize=1 & opsize=1 & byte=0xcb            { local a0:$(SIZE)=segment(SS,ESP); local a1:$(SIZE)=segment(SS,ESP+4); local new_eip:4=*:4 a0; local new_cs:4=*:4 a1; ESP=ESP+8; EIP=new_eip; CS=new_cs(0); return [EIP]; }
 :RET imm16      is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=0 & byte=0xc2; imm16     { spop42(IP); EIP=zext(IP); ESP=ESP+imm16; return [EIP]; }        
 :RET imm16      is segmented=1 & $(LONGMODE_OFF) & vexMode=0 & addrsize=1 & opsize=1 & byte=0xc2; imm16     { spop44(EIP); ESP=ESP+imm16; return [EIP]; }
-:RETF imm16     is segmented=1 & vexMode=0 & addrsize=1 & opsize=0 & byte=0xca; imm16     { spop42(IP); EIP=zext(IP); spop42(CS); ESP=ESP+imm16; return [EIP]; }         
-:RETF imm16     is segmented=1 & vexMode=0 & addrsize=1 & opsize=1 & byte=0xca; imm16     { spop44(EIP); tmp:4=0; spop44(tmp); CS=tmp(0); ESP=ESP+imm16; return [EIP]; }
+:RETF imm16     is segmented=1 & vexMode=0 & addrsize=1 & opsize=0 & byte=0xca; imm16     { local a0:$(SIZE)=segment(SS,ESP); local a1:$(SIZE)=segment(SS,ESP+2); local new_ip:2=*:2 a0; local new_cs:2=*:2 a1; ESP=ESP+4+imm16; IP=new_ip; EIP=zext(IP); CS=new_cs; return [EIP]; }
+:RETF imm16     is segmented=1 & vexMode=0 & addrsize=1 & opsize=1 & byte=0xca; imm16     { local a0:$(SIZE)=segment(SS,ESP); local a1:$(SIZE)=segment(SS,ESP+4); local new_eip:4=*:4 a0; local new_cs:4=*:4 a1; ESP=ESP+8+imm16; EIP=new_eip; CS=new_cs(0); return [EIP]; }
 @ifdef IA64
-:RETF imm16     is $(LONGMODE_ON) & vexMode=0 & addrsize=2 & opsize=1 & byte=0xca; imm16     { pop84(EIP); tmp:4=0; pop84(tmp); RIP=zext(EIP); CS=tmp(0); RSP=RSP+imm16; return [RIP]; }
-:RETF imm16     is $(LONGMODE_ON) & vexMode=0 & addrsize=2 & opsize=2 & byte=0xca; imm16     { pop88(RIP); tmp:8=0; pop88(tmp); CS=tmp(0); RSP=RSP+imm16; return [RIP]; }
+:RETF imm16     is $(LONGMODE_ON) & vexMode=0 & addrsize=2 & opsize=1 & byte=0xca; imm16     { local new_eip:4=*:4 RSP; local new_cs:4=*:4 (RSP+4); RSP=RSP+8+imm16; EIP=new_eip; RIP=zext(EIP); CS=new_cs(0); return [RIP]; }
+:RETF imm16     is $(LONGMODE_ON) & vexMode=0 & addrsize=2 & opsize=2 & byte=0xca; imm16     { local new_rip:8=*:8 RSP; local new_cs:8=*:8 (RSP+8); RSP=RSP+16+imm16; RIP=new_rip; CS=new_cs(0); return [RIP]; }
 @endif
 
 :ROL  rm8,n1        is vexMode=0 & byte=0xD0; rm8 & n1 & reg_opcode=0 ...           { CF = rm8 s< 0; rm8 = (rm8 << 1) | CF; OF=undef(); OF= CF ^ (rm8 s< 0); }
